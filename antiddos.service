@@ -1,0 +1,14 @@
+[Unit]
+Description=Primex Anti-DDoS Monitor for Minecraft
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/antiddos-monitor.sh
+Restart=always
+RestartSec=5
+StandardOutput=append:/var/log/antiddos.log
+StandardError=append:/var/log/antiddos.log
+
+[Install]
+WantedBy=multi-user.target
