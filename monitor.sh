@@ -87,11 +87,39 @@ EOF
     log_message "ALERT SENT: $severity (PPS: $pps, Mbps: $mbps, IP: $top_ip, ISP: $isp)"
 }
 
+send_startup_notification() {
+    local payload=$(cat <<EOF
+{
+  "username": "Primex Anti-DDoS",
+  "avatar_url": "https://i.imgur.com/8N4XGIn.png",
+  "embeds": [{
+    "title": "✅ System Protection Started",
+    "description": "Primex Anti-DDoS monitoring is now **Active** and protecting your Minecraft server.",
+    "color": 3066993,
+    "fields": [
+      {"name": "Status", "value": "[ONLINE]", "inline": true},
+      {"name": "Interface", "value": "$INTERFACE", "inline": true},
+      {"name": "Port", "value": "$MC_PORT", "inline": true},
+      {"name": "PPS Threshold", "value": "$PPS_THRESHOLD", "inline": true},
+      {"name": "MBPS Threshold", "value": "$MBPS_THRESHOLD", "inline": true},
+      {"name": "Conn Threshold", "value": "$CONN_THRESHOLD", "inline": true}
+    ],
+    "footer": { "text": "Primex Shield • $(date '+%Y-%m-%d %H:%M:%S')" },
+    "thumbnail": { "url": "https://i.imgur.com/Y64k1Wp.png" }
+  }]
+}
+EOF
+)
+    curl -H "Content-Type: application/json" -X POST -d "$payload" "$WEBHOOK_URL"
+    log_message "STARTUP: Monitoring initialized and alert sent to Discord."
+}
+
 # Initial counters
 RX_BYTES_START=$(grep "$INTERFACE" /proc/net/dev | awk '{print $2}')
 RX_PACKETS_START=$(grep "$INTERFACE" /proc/net/dev | awk '{print $3}')
 
-log_message "Starting Anti-DDoS Monitoring on interface $INTERFACE..."
+log_message "Starting Primex Anti-DDoS Monitoring on interface $INTERFACE..."
+send_startup_notification
 
 while true; do
     sleep 1
@@ -114,7 +142,6 @@ while true; do
     RX_PACKETS_START=$RX_PACKETS_END
 
     # Check thresholds
-    ALERT_TRIGGERED=false
     if (( PPS > PPS_THRESHOLD )) || (( $(echo "$MBPS > $MBPS_THRESHOLD" | bc -l) )) || (( CONNS > CONN_THRESHOLD )); then
         send_alert "$PPS" "$MBPS" "$CONNS" "Threshold breached"
     fi
